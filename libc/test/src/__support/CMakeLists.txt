@@ -415,6 +415,9 @@ add_libc_test(
     libc.hdr.stdint_proxy
 )
 
+if(LIBC_TARGET_OS_IS_LINUX)
+  add_subdirectory(elf)
+endif()
 add_subdirectory(CPP)
 add_subdirectory(File)
 add_subdirectory(pwd)
