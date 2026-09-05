@@ -431,6 +431,13 @@ public:
     if (!caller_locking)
       mutex.unlock();
   }
+  // Zero if the lock was taken, non-zero if another thread holds it. A stream
+  // whose caller has asked to do its own locking is always available.
+  int try_lock() {
+    if (caller_locking)
+      return 0;
+    return mutex.try_lock() == MutexError::NONE ? 0 : 1;
+  }
 
   // What __fsetlocking reads and writes. These are only called with the
   // stream not otherwise in use.
