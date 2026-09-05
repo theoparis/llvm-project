@@ -187,3 +187,17 @@ libc_test(
         "//libc/src/__support:bytes",
     ],
 )
+
+libc_test(
+    name = "hash_test",
+    srcs = ["hash_test.cpp"],
+    deps = [
+        "//libc/src/__support:alloc_checker",
+        "//libc/src/__support:hash",
+        "//libc/src/__support/CPP:bit",
+        "//libc/src/__support/CPP:new",
+        "//libc/src/stdlib:rand",
+        "//libc/src/stdlib:srand",
+        "//libc/src/string:memset",
+    ],
+)
