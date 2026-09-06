@@ -156,8 +156,14 @@ FileIOResult FileImpl<Platform>::write_unlocked_impl(const void *data,
 
   const auto *bytes = static_cast<const uint8_t *>(data);
   switch (bufmode) {
-  case BufMode::NONE:
-    return write_unlocked_nbf(bytes, len);
+  case BufMode::NONE: {
+    // The whole result is kept rather than just the count: narrowing it to a
+    // size_t here threw the error away, so a write that failed came back
+    // looking like a short one with nothing said about why.
+    FileIOResult result = write_unlocked_nbf(bytes, len);
+    flush_unlocked();
+    return result;
+  }
   case BufMode::FULL:
     return write_unlocked_fbf(bytes, len);
   case BufMode::LINE:
@@ -567,6 +573,10 @@ template <typename Platform> int FileImpl<Platform>::flush_unlocked() {
     FileIOResult buf_result = platform_write(this, buf, pos);
     if (buf_result.has_error() || buf_result.value < pos) {
       err = true;
+      // What could not be written is let go of rather than kept to be tried
+      // again. A second attempt would write whatever the first one did manage
+      // a second time, and the error is already recorded for the caller.
+      pos = 0;
       return buf_result.has_error() ? buf_result.error : EIO;
     }
     pos = 0;
