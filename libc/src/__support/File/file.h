@@ -177,6 +177,13 @@ private:
   FileOp prev_op : 2;
   Orientation orientation : 2;
 
+  // C leaves stdout fully buffered unless it is over an interactive device,
+  // which cannot be known before the program runs. Asking at startup would
+  // cost every program a call, including those that never print, so the
+  // question is put off until the first write and this records that it is
+  // still owed.
+  bool bufmode_unsettled : 1;
+
   // If own_buf is true, the |buf| is owned by the stream and will be
   // free-ed when close method is called on the stream.
   bool own_buf : 1;
@@ -204,13 +211,15 @@ private:
   // unbuffered otherwise).
   LIBC_INLINE constexpr FileImpl(DispatchKind dispatch_kind, uint8_t *buffer,
                                  size_t buffer_size, int buffer_mode,
-                                 bool owned, FileMode mode, bool owned_file)
+                                 bool owned, FileMode mode, bool owned_file,
+                                 bool settle_buffer_mode = false)
       : buf(buffer), bufsize(clamp_buffer_size(buffer_size)), pos(0),
         read_limit(0), ungetc_buf{}, prev(nullptr), next(nullptr), mbstate(),
         mutex(/*timed=*/false, /*recursive=*/true,
               /*robust=*/false, /*pshared=*/false),
         mode(mode), bufmode(init_bufmode(buffer_mode)), prev_op(FileOp::NONE),
-        orientation(Orientation::UNORIENTED), own_buf(owned),
+        orientation(Orientation::UNORIENTED),
+        bufmode_unsettled(settle_buffer_mode), own_buf(owned),
         own_file(owned_file), eof(false), err(false), kind(dispatch_kind) {
     adjust_buf();
   }
@@ -257,9 +266,10 @@ protected:
 
   LIBC_INLINE constexpr FileImpl(uint8_t *buffer, size_t buffer_size,
                                  int buffer_mode, bool owned, FileMode mode,
-                                 bool owned_file = true)
+                                 bool owned_file = true,
+                                 bool settle_buffer_mode = false)
       : FileImpl(DispatchKind::STATIC, buffer, buffer_size, buffer_mode, owned,
-                 mode, owned_file) {}
+                 mode, owned_file, settle_buffer_mode) {}
 
 public:
   // Only callable by CustomFileImpl<Platform> via the private CustomTag
@@ -496,6 +506,17 @@ public:
   }
 
 private:
+  template <typename T>
+  LIBC_INLINE static auto platform_isatty(FileImpl *f, int)
+      -> decltype(T::isatty(f), bool()) {
+    return T::isatty(f);
+  }
+
+  template <typename T>
+  LIBC_INLINE static bool platform_isatty(FileImpl *, ...) {
+    return false;
+  }
+
   LIBC_INLINE static FileIOResult platform_write(FileImpl *f, const void *data,
                                                  size_t len) {
     if constexpr (Platform::SUPPORTS_CUSTOM_STREAMS) {

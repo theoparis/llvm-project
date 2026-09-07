@@ -154,6 +154,16 @@ FileIOResult FileImpl<Platform>::write_unlocked_impl(const void *data,
     prev_op = FileOp::WRITE;
   }
 
+  // C leaves a standard stream fully buffered unless it is over an
+  // interactive device. Which it is over is settled here, on the first write,
+  // rather than at startup, where the call would be made by every program
+  // including those that never print.
+  if (bufmode_unsettled) {
+    bufmode_unsettled = false;
+    if (kind == DispatchKind::STATIC && platform_isatty<Platform>(this, 0))
+      bufmode = BufMode::LINE;
+  }
+
   const auto *bytes = static_cast<const uint8_t *>(data);
   switch (bufmode) {
   case BufMode::NONE: {
@@ -689,6 +699,8 @@ int FileImpl<Platform>::set_buffer(void *buffer, size_t size, int buffer_mode) {
     own_buf = false;
   }
   bufmode = new_mode;
+  // A caller who says how the stream is to be buffered has settled it.
+  bufmode_unsettled = false;
   adjust_buf();
   return 0;
 }

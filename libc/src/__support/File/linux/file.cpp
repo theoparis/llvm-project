@@ -28,12 +28,16 @@
 #include "src/__support/OSUtil/linux/syscall_wrappers/close.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/dup3.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/fcntl.h"
+#include "src/__support/OSUtil/linux/syscall_wrappers/ioctl.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/lseek.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/open.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/read.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/write.h"
 #include "src/__support/error_or.h"
 #include "src/__support/macros/config.h"
+#include "src/termios/linux/kernel_termios.h"
+
+#include <asm/ioctls.h> // Safe to include without the risk of name pollution.
 
 namespace LIBC_NAMESPACE_DECL {
 
@@ -74,6 +78,16 @@ int LinuxFile::close_fd() {
 
 int FilePlatform::close_handle(File *f) {
   return static_cast<LinuxFile *>(f)->close_fd();
+}
+
+// The kernel answers TCGETS only for a terminal, which is how every library
+// asks this question.
+bool FilePlatform::isatty(File *f) {
+  auto *lf = static_cast<LinuxFile *>(f);
+  if (lf->get_fd() < 0)
+    return false;
+  kernel_termios unused;
+  return linux_syscalls::ioctl(lf->get_fd(), TCGETS, &unused).has_value();
 }
 
 void FilePlatform::destroy(File *f) { delete static_cast<LinuxFile *>(f); }

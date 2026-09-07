@@ -42,6 +42,7 @@ struct FilePlatform {
   static FileIOResult read(File *f, void *buf, size_t size);
   static ErrorOr<off_t> seek(File *f, off_t offset, int whence);
   static int close_handle(File *f);
+  static bool isatty(File *f);
   static void destroy(File *f);
 };
 
@@ -68,8 +69,10 @@ public:
   LIBC_INLINE constexpr LinuxFile(int file_descriptor, uint8_t *buffer,
                                   size_t buffer_size, int buffer_mode,
                                   bool owned, FileMode mode,
-                                  bool owned_file = true)
-      : File(buffer, buffer_size, buffer_mode, owned, mode, owned_file),
+                                  bool owned_file = true,
+                                  bool settle_buffer_mode = false)
+      : File(buffer, buffer_size, buffer_mode, owned, mode, owned_file,
+             settle_buffer_mode),
         fd(file_descriptor) {}
 
   // Allocates a FileT owning a new default-size buffer. FileT must be
