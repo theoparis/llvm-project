@@ -218,6 +218,25 @@ TEST_F(LlvmLibcSetvbufTest, OversizedNullBufferFailsWithENOMEM) {
   ASSERT_EQ(LIBC_NAMESPACE::remove(FILENAME), 0);
 }
 
+TEST_F(LlvmLibcSetvbufTest, WhatIsWaitingInTheOldBufferIsNotLost) {
+  auto FILENAME = libc_make_test_file_path("setvbuf_flush.test");
+
+  ::FILE *fw = LIBC_NAMESPACE::fopen(FILENAME, "w");
+  ASSERT_FALSE(fw == nullptr);
+  ASSERT_EQ(LIBC_NAMESPACE::fwrite("abc", 1, 3, fw), size_t(3));
+  // The three bytes are still in the stream's own buffer here.
+  static char buffer[BUFSIZ];
+  ASSERT_EQ(LIBC_NAMESPACE::setvbuf(fw, buffer, _IOFBF, BUFSIZ), 0);
+  ASSERT_EQ(LIBC_NAMESPACE::fclose(fw), 0);
+
+  ::FILE *fr = LIBC_NAMESPACE::fopen(FILENAME, "r");
+  ASSERT_FALSE(fr == nullptr);
+  char data[4] = {};
+  ASSERT_EQ(LIBC_NAMESPACE::fread(data, 1, 3, fr), size_t(3));
+  ASSERT_STREQ(data, "abc");
+  ASSERT_EQ(LIBC_NAMESPACE::fclose(fr), 0);
+}
+
 TEST_F(LlvmLibcSetvbufTest, AnUnbufferedWriteThatFailsSaysWhy) {
   ::FILE *f = LIBC_NAMESPACE::fopen("/dev/full", "w");
   ASSERT_FALSE(f == nullptr);
