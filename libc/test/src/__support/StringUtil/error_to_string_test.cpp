@@ -13,6 +13,7 @@
 
 #include "hdr/types/size_t.h"
 #include "src/__support/CPP/limits.h"
+#include "src/__support/CPP/span.h"
 #include "src/__support/CPP/string_view.h"
 #include "src/__support/StringUtil/error_to_string.h"
 #include "src/__support/StringUtil/platform_errors.h"
@@ -22,6 +23,7 @@
 using LIBC_NAMESPACE::get_error_string;
 using LIBC_NAMESPACE::IntegerToString;
 using LIBC_NAMESPACE::cpp::numeric_limits;
+using LIBC_NAMESPACE::cpp::span;
 using LIBC_NAMESPACE::cpp::string_view;
 
 static constexpr char MIN_INT_ERR[] = "Unknown error -2147483648";
@@ -78,4 +80,36 @@ TEST(LlvmLibcErrorToStringTest, SmallBufferFallsBackToGenericMessage) {
       get_error_string(numeric_limits<int>::min(), small_buffer);
   EXPECT_STREQ(small_result, FALLBACK);
   EXPECT_NE(small_result, static_cast<const char *>(small_buffer));
+}
+
+TEST(LlvmLibcErrorToStringTest, BuiltDescription) {
+  char buffer[64];
+  for (char &c : buffer)
+    c = 'x';
+
+  string_view result =
+      LIBC_NAMESPACE::get_error_string(12345, span<char>(buffer, 64));
+  ASSERT_TRUE(result == "Unknown error 12345");
+}
+
+TEST(LlvmLibcErrorToStringTest, BuiltCStringIsTerminated) {
+  char buffer[64];
+  for (char &c : buffer)
+    c = 'x';
+
+  ASSERT_STREQ(LIBC_NAMESPACE::get_error_cstring(12345, span<char>(buffer, 64)),
+               "Unknown error 12345");
+}
+
+TEST(LlvmLibcErrorToStringTest, KnownCString) {
+  ASSERT_STREQ(LIBC_NAMESPACE::get_error_cstring(0), "Success");
+}
+
+TEST(LlvmLibcErrorToStringTest, SmallBufferGivesTheBaseDescription) {
+  char buffer[4];
+  string_view result =
+      LIBC_NAMESPACE::get_error_string(12345, span<char>(buffer, 4));
+  ASSERT_TRUE(result == "Unknown error");
+  ASSERT_STREQ(LIBC_NAMESPACE::get_error_cstring(12345, span<char>(buffer, 4)),
+               "Unknown error");
 }

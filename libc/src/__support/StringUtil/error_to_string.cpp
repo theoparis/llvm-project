@@ -75,6 +75,14 @@ const char *get_error_string(int err_num,
   return build_error_string(err_num, buffer);
 }
 
+const char *get_error_cstring(int err_num) {
+  return get_error_string(err_num);
+}
+
+const char *get_error_cstring(int err_num, cpp::span<char> buffer) {
+  return get_error_string(err_num, buffer);
+}
+
 cpp::optional<cpp::string_view> try_get_errno_name(int err_num) {
   return ERRNO_NAME_MAPPER.get_str(err_num);
 }

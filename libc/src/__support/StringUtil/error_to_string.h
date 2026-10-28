@@ -22,6 +22,11 @@ const char *get_error_string(int err_num);
 const char *get_error_string(int err_num,
                              cpp::span<char> buffer LIBC_LIFETIMEBOUND);
 
+// As get_error_string, but explicitly named for C-string callers.
+const char *get_error_cstring(int err_num);
+
+const char *get_error_cstring(int err_num, cpp::span<char> buffer);
+
 cpp::optional<cpp::string_view> try_get_errno_name(int err_num);
 
 } // namespace LIBC_NAMESPACE_DECL
