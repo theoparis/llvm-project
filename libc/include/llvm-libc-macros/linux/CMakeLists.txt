@@ -223,3 +223,9 @@ add_header(
   DEPENDS
     .fcntl_macros
 )
+
+add_header(
+  sys_reboot_macros
+  HDR
+    sys-reboot-macros.h
+)
