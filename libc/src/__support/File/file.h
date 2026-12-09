@@ -194,7 +194,8 @@ private:
   // Whether the caller has said it will take the lock itself, which is what
   // __fsetlocking asks for. A stream in that state does not lock on every
   // call, which is the whole point of asking.
-  bool caller_locking = false;
+  bool caller_locking : 1;
+
   bool eof : 1;
   bool err : 1;
   DispatchKind kind : 2;
@@ -220,7 +221,8 @@ private:
         mode(mode), bufmode(init_bufmode(buffer_mode)), prev_op(FileOp::NONE),
         orientation(Orientation::UNORIENTED),
         bufmode_unsettled(settle_buffer_mode), own_buf(owned),
-        own_file(owned_file), eof(false), err(false), kind(dispatch_kind) {
+        own_file(owned_file), caller_locking(false), eof(false), err(false),
+        kind(dispatch_kind) {
     adjust_buf();
   }
 
