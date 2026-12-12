@@ -845,6 +845,7 @@ add_generic_entrypoint_object(
     libc.hdr.stdio_macros
     libc.hdr.types.FILE
     libc.src.__support.File.file
+    libc.src.__support.macros.properties.os
 )
 
 add_generic_entrypoint_object(
@@ -858,6 +859,7 @@ add_generic_entrypoint_object(
     libc.hdr.types.FILE
     libc.hdr.types.size_t
     libc.src.__support.File.file
+    libc.src.__support.macros.properties.os
 )
 
 add_generic_entrypoint_object(
