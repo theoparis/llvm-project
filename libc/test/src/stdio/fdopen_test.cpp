@@ -199,7 +199,7 @@ TEST_F(LlvmLibcStdioFdopenTest, AppendPreservesExistingOffset) {
   using LIBC_NAMESPACE::testing::ErrnoSetterMatcher::Succeeds;
 
   const auto TEST_FILE =
-      libc_make_test_file_path("testdata/append_preserves_offset.test");
+      libc_make_test_file_path("append_preserves_offset.test");
   int fd = LIBC_NAMESPACE::open(TEST_FILE, O_CREAT | O_TRUNC | O_RDWR, S_IRWXU);
   ASSERT_ERRNO_SUCCESS();
   ASSERT_GE(fd, 0);
