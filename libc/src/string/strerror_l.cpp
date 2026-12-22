@@ -20,7 +20,7 @@ namespace LIBC_NAMESPACE_DECL {
 
 // TODO: Add support for locales.
 LLVM_LIBC_FUNCTION(char *, strerror_l, (int err_num, locale_t)) {
-  return const_cast<char *>(get_error_string(err_num).data());
+  return const_cast<char *>(get_error_cstring(err_num));
 }
 
 } // namespace LIBC_NAMESPACE_DECL

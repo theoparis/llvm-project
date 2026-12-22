@@ -278,9 +278,10 @@ public:
   // passkey.
   LIBC_INLINE constexpr FileImpl(CustomTag, uint8_t *buffer, size_t buffer_size,
                                  int buffer_mode, bool owned, FileMode mode,
-                                 bool owned_file = true)
+                                 bool owned_file = true,
+                                 bool settle_buffer_mode = false)
       : FileImpl(DispatchKind::CUSTOM, buffer, buffer_size, buffer_mode, owned,
-                 mode, owned_file) {}
+                 mode, owned_file, settle_buffer_mode) {}
 
   LIBC_INLINE constexpr DispatchKind get_dispatch_kind() const { return kind; }
 
@@ -305,7 +306,7 @@ public:
   }
   LIBC_INLINE bool is_readable() const { return read_allowed(); }
   LIBC_INLINE bool is_writable() const { return write_allowed(); }
-  LIBC_INLINE bool is_line_buffered() const { return bufmode == _IOLBF; }
+  LIBC_INLINE bool is_line_buffered() const { return bufmode == BufMode::LINE; }
 
   // Bytes already read into the buffer that the caller has not consumed yet.
   // Code that mixes buffered reads with the underlying descriptor needs it to

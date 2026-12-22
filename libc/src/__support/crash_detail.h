@@ -19,8 +19,9 @@
 #include "src/__support/macros/config.h"
 #include "src/__support/threads/raw_mutex.h"
 
+#include "hdr/sys_mman_macros.h"
+
 #include <stddef.h>
-#include <sys/mman.h>
 
 namespace LIBC_NAMESPACE_DECL {
 namespace crash_detail {

@@ -16,8 +16,11 @@
 #include "src/unistd/getdomainname.h"
 #include "src/unistd/setdomainname.h"
 #include "test/UnitTest/ErrnoCheckingTest.h"
+#include "test/UnitTest/ErrnoSetterMatcher.h"
 #include "test/UnitTest/Test.h"
 
+using LIBC_NAMESPACE::testing::ErrnoSetterMatcher::any_of;
+using LIBC_NAMESPACE::testing::ErrnoSetterMatcher::Fails;
 using LlvmLibcGetDomainNameTest = LIBC_NAMESPACE::testing::ErrnoCheckingTest;
 
 TEST_F(LlvmLibcGetDomainNameTest, ReadsTheName) {
@@ -61,6 +64,6 @@ TEST_F(LlvmLibcGetDomainNameTest, NoBufferIsRefused) {
 // Setting it needs privilege this test does not have, so what is checked is
 // that the refusal comes back rather than something else.
 TEST_F(LlvmLibcGetDomainNameTest, SettingWithoutPrivilegeIsRefused) {
-  ASSERT_EQ(LIBC_NAMESPACE::setdomainname(nullptr, 1), -1);
-  ASSERT_ERRNO_EQ(EINVAL);
+  EXPECT_THAT(LIBC_NAMESPACE::setdomainname(nullptr, 1),
+              Fails(any_of(EFAULT, EPERM)));
 }

@@ -51,6 +51,7 @@ struct TestFilePlatform {
   static FileIOResult read(TestFile *f, void *data, size_t len);
   static ErrorOr<off_t> seek(TestFile *f, off_t offset, int whence);
   static int close_handle(TestFile *f);
+  static bool isatty(TestFile *f);
   static void destroy(TestFile *f);
 };
 
@@ -1019,15 +1020,16 @@ TEST(LlvmLibcFileTest, PartialWideCharWriteDetected) {
 
 // A file that says whether it is over a terminal, and counts how many times
 // it was written to, so that the buffering settled on can be seen.
-class MaybeTerminalFile : public File {
+class MaybeTerminalFile : public TestCustomFile {
   static constexpr size_t SIZE = 512;
   size_t pos;
   char str[SIZE] = {0};
   size_t writes;
   bool terminal;
 
-  static FileIOResult tty_write(LIBC_NAMESPACE::File *f, const void *data,
-                                size_t len) {
+  friend struct TestFilePlatform;
+
+  static FileIOResult tty_write(TestFile *f, const void *data, size_t len) {
     MaybeTerminalFile *tf = static_cast<MaybeTerminalFile *>(f);
     ++tf->writes;
     size_t i = 0;
@@ -1036,35 +1038,36 @@ class MaybeTerminalFile : public File {
     return len;
   }
 
-  static FileIOResult tty_read(LIBC_NAMESPACE::File *, void *, size_t) {
+  static FileIOResult tty_read(TestFile *, void *, size_t) {
     return 0;
   }
 
-  static ErrorOr<off_t> tty_seek(LIBC_NAMESPACE::File *f, off_t, int) {
+  static ErrorOr<off_t> tty_seek(TestFile *f, off_t, int) {
     return static_cast<off_t>(static_cast<MaybeTerminalFile *>(f)->pos);
   }
 
-  static int tty_close(LIBC_NAMESPACE::File *f) {
-    delete reinterpret_cast<MaybeTerminalFile *>(f);
-    return 0;
+  static int tty_close(TestFile *) { return 0; }
+  static void tty_destroy(TestFile *f) {
+    delete static_cast<MaybeTerminalFile *>(f);
   }
 
-  static bool tty_isatty(LIBC_NAMESPACE::File *f) {
-    return static_cast<MaybeTerminalFile *>(f)->terminal;
-  }
+  static constexpr TestFile::Ops TTY_OPS{&tty_write, &tty_read, &tty_seek,
+                                         &tty_close, &tty_destroy};
 
 public:
   MaybeTerminalFile(char *buffer, size_t buflen, bool is_terminal)
-      : LIBC_NAMESPACE::File(&tty_write, &tty_read, &tty_seek, &tty_close,
-                             reinterpret_cast<uint8_t *>(buffer), buflen,
-                             _IOFBF, false, FileMode("w"),
-                             /*owned_file=*/true, &tty_isatty,
-                             /*settle_buffer_mode=*/true),
+      : TestCustomFile(&TTY_OPS, reinterpret_cast<uint8_t *>(buffer), buflen,
+                       _IOFBF, false, FileMode("w"),
+                       /*owned_file=*/true, /*settle_buffer_mode=*/true),
         pos(0), writes(0), terminal(is_terminal) {}
 
   size_t get_writes() const { return writes; }
   size_t get_pos() const { return pos; }
 };
+
+bool TestFilePlatform::isatty(TestFile *f) {
+  return static_cast<MaybeTerminalFile *>(f)->terminal;
+}
 
 // C leaves a standard stream fully buffered unless it is over an interactive
 // device. A line written to something that is not one stays in the buffer.
@@ -2295,7 +2298,7 @@ TEST(LlvmLibcFileTest, ReadAfterWritePropagatesFlushError) {
 // A file whose reads hand back at most a few bytes at a time and only report
 // the end of the file by returning nothing, the way a pipe, a socket or a
 // terminal behaves.
-class PipeLikeFile : public File {
+class PipeLikeFile : public TestCustomFile {
   static constexpr size_t SIZE = 512;
   size_t pos;
   size_t len;
@@ -2303,8 +2306,7 @@ class PipeLikeFile : public File {
   size_t max_read;
   size_t read_calls;
 
-  static FileIOResult short_read(LIBC_NAMESPACE::File *f, void *data,
-                                 size_t len) {
+  static FileIOResult short_read(TestFile *f, void *data, size_t len) {
     PipeLikeFile *sf = static_cast<PipeLikeFile *>(f);
     ++sf->read_calls;
     size_t available = sf->len - sf->pos;
@@ -2317,26 +2319,28 @@ class PipeLikeFile : public File {
     return to_read;
   }
 
-  static FileIOResult short_write(LIBC_NAMESPACE::File *, const void *,
+  static FileIOResult short_write(TestFile *, const void *,
                                   size_t len) {
     return len;
   }
 
-  static ErrorOr<off_t> short_seek(LIBC_NAMESPACE::File *f, off_t, int) {
+  static ErrorOr<off_t> short_seek(TestFile *f, off_t, int) {
     return static_cast<PipeLikeFile *>(f)->pos;
   }
 
-  static int short_close(LIBC_NAMESPACE::File *f) {
-    delete reinterpret_cast<PipeLikeFile *>(f);
-    return 0;
+  static int short_close(TestFile *) { return 0; }
+  static void short_destroy(TestFile *f) {
+    delete static_cast<PipeLikeFile *>(f);
   }
+
+  static constexpr TestFile::Ops PIPE_LIKE_OPS{
+      &short_write, &short_read, &short_seek, &short_close, &short_destroy};
 
 public:
   explicit PipeLikeFile(char *buffer, size_t buflen, int bufmode,
                          FileMode mode, size_t max_read_bytes)
-      : LIBC_NAMESPACE::File(&short_write, &short_read, &short_seek,
-                             &short_close, reinterpret_cast<uint8_t *>(buffer),
-                             buflen, bufmode, false, mode),
+      : TestCustomFile(&PIPE_LIKE_OPS, reinterpret_cast<uint8_t *>(buffer),
+                       buflen, bufmode, false, mode),
         pos(0), len(0), max_read(max_read_bytes), read_calls(0) {}
 
   void fill(size_t count) {

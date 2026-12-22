@@ -160,20 +160,14 @@ FileIOResult FileImpl<Platform>::write_unlocked_impl(const void *data,
   // including those that never print.
   if (bufmode_unsettled) {
     bufmode_unsettled = false;
-    if (kind == DispatchKind::STATIC && platform_isatty<Platform>(this, 0))
+    if (platform_isatty<Platform>(this, 0))
       bufmode = BufMode::LINE;
   }
 
   const auto *bytes = static_cast<const uint8_t *>(data);
   switch (bufmode) {
-  case BufMode::NONE: {
-    // The whole result is kept rather than just the count: narrowing it to a
-    // size_t here threw the error away, so a write that failed came back
-    // looking like a short one with nothing said about why.
-    FileIOResult result = write_unlocked_nbf(bytes, len);
-    flush_unlocked();
-    return result;
-  }
+  case BufMode::NONE:
+    return write_unlocked_nbf(bytes, len);
   case BufMode::FULL:
     return write_unlocked_fbf(bytes, len);
   case BufMode::LINE:
@@ -188,8 +182,7 @@ FileIOResult FileImpl<Platform>::write_unlocked_nbf(const uint8_t *data,
   if (pos > 0) { // If the buffer is not empty
     // Flush the buffer
     const size_t write_size = pos;
-    FileIOResult write_result =
-        write_all(static_cast<const uint8_t *>(buf), write_size);
+    FileIOResult write_result = platform_write(this, buf, write_size);
     pos = 0; // Buffer is now empty so reset pos to the beginning.
     // If an error occurred or fewer bytes were written than expected,
     // stop before writing data.
@@ -247,8 +240,7 @@ FileIOResult FileImpl<Platform>::write_unlocked_fbf(const uint8_t *data,
   // is full.
   const size_t write_size = pos;
 
-  FileIOResult buf_result =
-      write_all(static_cast<const uint8_t *>(buf), write_size);
+  FileIOResult buf_result = platform_write(this, buf, write_size);
   size_t bytes_written = buf_result.value;
 
   pos = 0; // Buffer is now empty so reset pos to the beginning.
@@ -524,7 +516,7 @@ template <typename Platform> int FileImpl<Platform>::ungetc_unlocked(int c) {
 template <typename Platform>
 ErrorOr<int> FileImpl<Platform>::seek_unlocked(off_t offset, int whence) {
   if (prev_op == FileOp::WRITE && pos > 0) {
-    FileIOResult buf_result = write_all(static_cast<const uint8_t *>(buf), pos);
+    FileIOResult buf_result = platform_write(this, buf, pos);
     if (buf_result.has_error() || buf_result.value < pos) {
       err = true;
       return Error(buf_result.error);
@@ -603,13 +595,9 @@ ErrorOr<int> FileImpl<Platform>::set_pos_unlocked(const Position &fpos) {
 
 template <typename Platform> int FileImpl<Platform>::flush_unlocked() {
   if (prev_op == FileOp::WRITE && pos > 0) {
-    FileIOResult buf_result = write_all(static_cast<const uint8_t *>(buf), pos);
+    FileIOResult buf_result = platform_write(this, buf, pos);
     if (buf_result.has_error() || buf_result.value < pos) {
       err = true;
-      // What could not be written is let go of rather than kept to be tried
-      // again. A second attempt would write whatever the first one did manage
-      // a second time, and the error is already recorded for the caller.
-      pos = 0;
       return buf_result.has_error() ? buf_result.error : EIO;
     }
     pos = 0;
@@ -636,7 +624,7 @@ template <typename Platform> int FileImpl<Platform>::close() {
   {
     FileLock lock(this);
     if (prev_op == FileOp::WRITE && pos > 0) {
-      auto buf_result = write_all(static_cast<const uint8_t *>(buf), pos);
+      FileIOResult buf_result = platform_write(this, buf, pos);
       if (buf_result.has_error() || buf_result.value < pos) {
         err = true;
         flush_err = buf_result.has_error() ? buf_result.error : EIO;

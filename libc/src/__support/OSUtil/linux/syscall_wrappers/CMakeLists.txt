@@ -2971,18 +2971,6 @@ add_header_library(
 )
 
 add_header_library(
-  renameat2
-  HDRS
-    renameat2.h
-  DEPENDS
-    libc.src.__support.OSUtil.osutil
-    libc.src.__support.common
-    libc.src.__support.error_or
-    libc.src.__support.macros.config
-    libc.include.sys_syscall
-)
-
-add_header_library(
   brk
   HDRS
     brk.h
@@ -3017,18 +3005,6 @@ add_header_library(
     libc.src.__support.macros.config
     libc.hdr.types.pid_t
     libc.hdr.types.struct_rlimit
-    libc.include.sys_syscall
-)
-
-add_header_library(
-  setdomainname
-  HDRS
-    setdomainname.h
-  DEPENDS
-    libc.src.__support.OSUtil.osutil
-    libc.src.__support.common
-    libc.src.__support.error_or
-    libc.src.__support.macros.config
     libc.include.sys_syscall
 )
 
@@ -3194,18 +3170,6 @@ add_header_library(
     libc.src.__support.macros.config
     libc.hdr.errno_macros
     libc.hdr.types.sigset_t
-    libc.include.sys_syscall
-)
-
-add_header_library(
-  fanotify_init
-  HDRS
-    fanotify_init.h
-  DEPENDS
-    libc.src.__support.OSUtil.osutil
-    libc.src.__support.common
-    libc.src.__support.error_or
-    libc.src.__support.macros.config
     libc.include.sys_syscall
 )
 

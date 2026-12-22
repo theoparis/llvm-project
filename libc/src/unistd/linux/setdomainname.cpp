@@ -13,7 +13,6 @@
 
 #include "src/unistd/setdomainname.h"
 
-#include "hdr/errno_macros.h"
 #include "hdr/types/size_t.h"
 #include "src/__support/OSUtil/linux/syscall_wrappers/setdomainname.h"
 #include "src/__support/common.h"
@@ -24,10 +23,6 @@
 namespace LIBC_NAMESPACE_DECL {
 
 LLVM_LIBC_FUNCTION(int, setdomainname, (const char *name, size_t len)) {
-  if (name == nullptr) {
-    libc_errno = EINVAL;
-    return -1;
-  }
   ErrorOr<int> result = linux_syscalls::setdomainname(name, len);
   if (!result.has_value()) {
     libc_errno = result.error();

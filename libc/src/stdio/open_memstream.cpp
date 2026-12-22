@@ -22,6 +22,7 @@
 #include "hdr/types/size_t.h"
 #include "src/__support/CPP/new.h"
 #include "src/__support/File/file.h"
+#include "src/__support/File/platform_file.h"
 #include "src/__support/alloc-checker.h"
 #include "src/__support/common.h"
 #include "src/__support/libc_errno.h"
@@ -35,7 +36,7 @@ namespace {
 // caller where the block is and how much is in it. The two are written
 // whenever the stream is flushed or closed, since the block moves when it
 // grows and the caller's pointer would otherwise go stale.
-class MemStream : public File {
+class MemStream : public CustomFile {
   char **user_buf;
   size_t *user_size;
   char *memory = nullptr;
@@ -52,6 +53,11 @@ class MemStream : public File {
   }
   static ErrorOr<off_t> stream_seek(File *f, off_t offset, int whence);
   static int stream_close(File *f);
+  static void stream_destroy(File *f) { delete static_cast<MemStream *>(f); }
+
+  static constexpr File::Ops MEM_STREAM_OPS{&stream_write, &stream_read,
+                                            &stream_seek, &stream_close,
+                                            &stream_destroy};
 
   // Makes room for |needed| bytes counting the terminator, and points the
   // caller's variables at the block.
@@ -62,9 +68,8 @@ class MemStream : public File {
 
 public:
   MemStream(char **bufp, size_t *sizep, uint8_t *buffer, size_t bufsize)
-      : File(&stream_write, &stream_read, &MemStream::stream_seek,
-             &stream_close, buffer, bufsize, _IONBF,
-             true /* File owns the buffer */, FileMode::WRITE_MODE),
+      : CustomFile(&MEM_STREAM_OPS, buffer, bufsize, _IONBF,
+                   true /* File owns the buffer */, FileMode::WRITE_MODE),
         user_buf(bufp), user_size(sizep) {}
 
   bool start();
