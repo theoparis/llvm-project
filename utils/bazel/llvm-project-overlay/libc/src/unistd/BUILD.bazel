@@ -1094,9 +1094,11 @@ libc_function(
         "//libc/hdr:errno_macros",
         "//libc/hdr/types:size_t",
         "//libc/src/__support:common",
+        "//libc/src/__support:error_or",
         "//libc/src/__support:libc_errno",
         "//libc/src/__support/OSUtil/linux/syscall_wrappers:setdomainname",
         "//libc/src/__support/macros:config",
+        "//libc/src/errno:errno",
     ],
 )
 
@@ -1726,7 +1728,7 @@ libc_function(
     hdrs = ["pause.h"],
     deps = [
         "//libc/hdr:errno_macros",
-        "//libc/src/__support/OSUtil/linux/syscall_wrappers:pause",
+        "//libc/src/__support/OSUtil/linux/syscall_wrappers:ppoll",
         "//libc/src/__support/macros:config",
         "//libc/src/__support/threads:cancel",
         "//libc/src/__support:common",

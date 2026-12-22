@@ -24,7 +24,7 @@ namespace LIBC_NAMESPACE_DECL {
 
 #ifdef __LP64__
 // The compiled-in size of bionic's FILE, which callers add to &__sF[0].
-static_assert(sizeof(LinuxFile) == 152, "__sF elements must match bionic");
+static_assert(sizeof(StandardStream) == 152, "__sF elements must match bionic");
 #else
 #error "__sF is only supported on 64-bit targets"
 #endif

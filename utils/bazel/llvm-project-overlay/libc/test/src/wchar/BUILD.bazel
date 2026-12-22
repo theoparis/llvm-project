@@ -342,6 +342,7 @@ libc_test(
         "//libc/src/locale:locale_data",
         "//libc/src/string:memset",
         "//libc/src/wchar:mbrtowc",
+        "//libc/src/wchar:mbsinit",
         "//libc/test/UnitTest:Utf8Locale",
     ],
 )

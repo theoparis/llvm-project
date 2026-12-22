@@ -19,12 +19,12 @@ libc_support_library(
     name = "StringUtil",
     srcs = [
         "error_to_string.cpp",
-        "platform_errors.h",
         "signal_to_string.cpp",
     ],
     hdrs = glob(["tables/**/*.h"]) + [
         "error_to_string.h",
         "message_mapper.h",
+        "platform_errors.h",
         "platform_signals.h",
         "signal_to_string.h",
         "xsi_strerror_r.h",

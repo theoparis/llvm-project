@@ -14,8 +14,23 @@
 
 namespace LIBC_NAMESPACE_DECL {
 
+// A bionic FILE is 152 bytes on 64-bit Linux. Keep the LinuxFile at offset
+// zero and pad only the __sF elements, leaving ordinary stream layouts alone.
+struct StandardStream {
+  LinuxFile file;
+  uint8_t padding[152 - sizeof(LinuxFile)];
+
+  constexpr StandardStream(int file_descriptor, uint8_t *buffer,
+                           size_t buffer_size, int buffer_mode, bool owned,
+                           FileMode mode, bool owned_file = true,
+                           bool settle_buffer_mode = false)
+      : file(file_descriptor, buffer, buffer_size, buffer_mode, owned, mode,
+             owned_file, settle_buffer_mode),
+        padding{} {}
+};
+
 // stdin, stdout and stderr, in that order.
-using StandardStreams = LinuxFile[3];
+using StandardStreams = StandardStream[3];
 extern StandardStreams __sF;
 
 } // namespace LIBC_NAMESPACE_DECL

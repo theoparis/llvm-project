@@ -2392,8 +2392,11 @@ libc_support_library(
     name = "setdomainname",
     hdrs = ["setdomainname.h"],
     deps = [
+        "//libc/hdr:errno_macros",
+        "//libc/hdr/types:size_t",
         "//libc/src/__support:common",
         "//libc/src/__support:error_or",
+        "//libc/src/__support/CPP:limits",
         "//libc/src/__support/OSUtil:syscall",
         "//libc/src/__support/macros:config",
     ],
@@ -2473,6 +2476,7 @@ libc_support_library(
     name = "ppoll",
     hdrs = ["ppoll.h"],
     deps = [
+        "//libc/hdr:errno_macros",
         "//libc/hdr:signal_macros",
         "//libc/hdr/types:nfds_t",
         "//libc/hdr/types:sigset_t",
@@ -2930,11 +2934,13 @@ libc_support_library(
     name = "tee",
     hdrs = ["tee.h"],
     deps = [
+        "//libc/hdr/types:size_t",
         "//libc/hdr/types:ssize_t",
         "//libc/src/__support:common",
         "//libc/src/__support:error_or",
         "//libc/src/__support/OSUtil:syscall",
         "//libc/src/__support/macros:config",
+        "//libc/src/__support/macros:sanitizer",
     ],
 )
 
@@ -3319,17 +3325,6 @@ libc_support_library(
         "//libc/src/__support/CPP:limits",
         "//libc/src/__support/OSUtil:syscall",
         "//libc/src/__support/macros:config",
-    ],
-)
-
-libc_support_library(
-    name = "pause",
-    hdrs = ["pause.h"],
-    deps = [
-        "//libc/src/__support/OSUtil:syscall",
-        "//libc/src/__support/macros:config",
-        "//libc/src/__support:common",
-        "//libc/src/__support:error_or",
     ],
 )
 

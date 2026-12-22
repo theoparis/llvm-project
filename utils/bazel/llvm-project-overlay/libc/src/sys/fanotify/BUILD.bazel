@@ -23,6 +23,7 @@ libc_function(
         "//libc/src/__support/OSUtil/linux/syscall_wrappers:fanotify_init",
         "//libc/src/__support/macros:config",
         "//libc/src/__support:common",
+        "//libc/src/__support:error_or",
         "//libc/src/__support:libc_errno",
         "//libc/src/errno:errno",
     ],

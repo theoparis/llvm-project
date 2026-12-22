@@ -87,6 +87,7 @@ libc_function(
     srcs = ["linux/cfgetispeed.cpp"],
     hdrs = ["cfgetispeed.h"],
     deps = [
+        "//libc/hdr:termios_macros",
         "//libc/hdr/types:speed_t",
         "//libc/hdr/types:struct_termios",
         "//libc/src/__support:common",
@@ -116,6 +117,7 @@ libc_function(
     srcs = ["linux/cfgetospeed.cpp"],
     hdrs = ["cfgetospeed.h"],
     deps = [
+        "//libc/hdr:termios_macros",
         "//libc/hdr/types:speed_t",
         "//libc/hdr/types:struct_termios",
         "//libc/src/__support:common",
